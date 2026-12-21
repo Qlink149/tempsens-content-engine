@@ -1,0 +1,1 @@
+{ "name": "tempsens-content-engine", "private": true, "engines": { "node": "22.x" } }
