@@ -40,22 +40,35 @@ module.exports = async (req, res) => {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(500).json({ error: 'The AI key is not set up yet.' });
 
-  try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, temperature: 0.4, messages: [{ role: 'user', content: prompt }] }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      // log only the status and error type, never the key or the request headers
-      console.error('anthropic', r.status, j && j.error && j.error.type);
-      return res.status(r.status === 429 ? 429 : 502).json({ error: 'The AI did not answer. Try again.' });
+  const models = [...new Set([MODEL, 'claude-sonnet-5-5', 'claude-sonnet-5', 'claude-sonnet-4-5'])];
+  let useTemp = true;
+  for (let i = 0; i < models.length; i++) {
+    let r, j;
+    try {
+      const payload = { model: models[i], max_tokens: MAX_TOKENS, messages: [{ role: 'user', content: prompt }] };
+      if (useTemp) payload.temperature = 0.4;
+      r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify(payload),
+      });
+      j = await r.json().catch(() => ({}));
+    } catch (e) {
+      console.error('fetch failed');
+      return res.status(502).json({ error: 'The AI did not answer. Try again.' });
     }
-    const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    return res.status(200).json({ text });
-  } catch (e) {
-    console.error('fetch failed');
-    return res.status(502).json({ error: 'The AI did not answer. Try again.' });
+    if (r.ok) {
+      const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+      return res.status(200).json({ text });
+    }
+    // Anthropic error messages never contain the key, so the message is safe to log.
+    const msg = String((j && j.error && j.error.message) || '');
+    console.error('anthropic', r.status, models[i], j && j.error && j.error.type, msg.slice(0, 300));
+    if (/credit balance|billing|purchase credits/i.test(msg)) return res.status(402).json({ error: 'The Claude account has no credit left. Add credit in the Anthropic console, then try again.' });
+    if (r.status === 401 || /api[- ]?key|authentication/i.test(msg)) return res.status(500).json({ error: 'The Claude API key was not accepted. Check the key in Vercel.' });
+    if (/temperature/i.test(msg) && useTemp) { useTemp = false; i--; continue; }
+    if (/model/i.test(msg) && i < models.length - 1) continue;
+    return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? 'The AI is busy. Wait a minute and try again.' : 'The AI did not answer. Try again.' });
   }
+  return res.status(502).json({ error: 'The AI did not answer. Try again.' });
 };

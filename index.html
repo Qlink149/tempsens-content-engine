@@ -566,7 +566,7 @@ async function ask(prompt) {
     const r = await sample(prompt, { modelTier: 'default', cache: false }); const m = r.text.match(/[\[{][\s\S]*[\]}]/); return JSON.parse(m ? m[0] : r.text);
   }
 }
-function fail(id, e) { st(id, e && e.code === 'rate_limited' ? 'The AI is busy. Wait a minute and try again.' : e && e.code === 'not_granted' ? 'AI access was not allowed for this page.' : 'That did not work. Try again.', true); }
+function fail(id, e) { if (e && e.msg && e.code !== 'rate_limited') return st(id, e.msg, true); st(id, e && e.code === 'rate_limited' ? 'The AI is busy. Wait a minute and try again.' : e && e.code === 'not_granted' ? 'AI access was not allowed for this page.' : 'That did not work. Try again.', true); }
 const savedFor = () => S.saved && D.SAVED[S.from];
 
 // ---------- buttons ----------
