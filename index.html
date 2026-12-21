@@ -233,6 +233,7 @@ textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:12px
 <script>// ---------- helpers ----------
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const arr = x => Array.isArray(x) ? x : [];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = s => String(s == null ? '' : s).replace(/\*+/g, '').trim();
 const ICONS = Object.keys(D.ICON).filter(k => !['globe', 'mail', 'phone'].includes(k));
@@ -291,7 +292,7 @@ function carouselSlides(c, I) {
   const out = [];
   // 1 problem
   {
-    let chips = (P.chips || []).slice(0, 4), lines = '', dots = '', extra = '';
+    let chips = arr(P.chips).slice(0, 4), lines = '', dots = '', extra = '';
     const dir = I.chipDir === 'row' ? 'row' : 'column';
     const row = `<div class="chiprow" style="left:30px;top:${dir === 'row' ? 30 : 36}px;flex-direction:${dir};${dir === 'row' ? 'right:30px;flex-wrap:wrap' : ''}">` + chips.map(x => chipHtml(x.icon, x.label, dir === 'column' ? 'width:330px' : '')).join('') + '</div>';
     if (P.callout && P.callout.label && I.callout) {
@@ -304,7 +305,7 @@ function carouselSlides(c, I) {
   // 2 measurement points / principle
   {
     const labels = M.labels || {}; let lines = '', dots = '', chips = '';
-    const ids = (I.carouselSpots || []).filter(id => labels[id]);
+    const ids = arr(I.carouselSpots).filter(id => labels[id]);
     if (ids.length) {
       ids.forEach((id, n) => {
         const s = I.spots[id], [cl, ct, cw] = s.chip;
@@ -312,7 +313,7 @@ function carouselSlides(c, I) {
         chips += chipHtml(n + 1, labels[id], `left:${cl}px;top:${ct}px;width:${cw}px`);
       });
     } else { // own picture: numbered chips, no pins
-      const vals = Object.values(labels).length ? Object.values(labels) : (M.items || []);
+      const vals = Object.values(labels).length ? Object.values(labels) : arr(M.items);
       chips = `<div class="chiprow" style="left:30px;top:30px;flex-direction:column">` + vals.slice(0, 4).map((v, n) => chipHtml(n + 1, v, 'width:420px')).join('') + '</div>';
     }
     out.push(slideFrame(head(M.tag || 'Measurement Points', M.line1, M.line2, M.sub) +
@@ -320,12 +321,12 @@ function carouselSlides(c, I) {
   }
   // 3 solution
   {
-    const cards = (So.cards || []).slice(0, 4).map(x => `<div class="cd"><span class="ic">${icon(x.icon)}</span><div><b>${esc(clean(x.title))}</b><span class="v">${esc(clean(x.value))}</span><span>${esc(clean(x.desc))}</span></div></div>`).join('');
+    const cards = arr(So.cards).slice(0, 4).map(x => `<div class="cd"><span class="ic">${icon(x.icon)}</span><div><b>${esc(clean(x.title))}</b><span class="v">${esc(clean(x.value))}</span><span>${esc(clean(x.desc))}</span></div></div>`).join('');
     out.push(slideFrame(head(So.tag || 'The Solution', So.line1, So.line2) + `<div class="cards">${cards}</div><div class="fn">${esc(clean(So.footnote))}</div>`));
   }
   // 4 selection
   {
-    const items = (Se.items || []).slice(0, 4).map(x => `<div class="li"><span class="ic">${icon(x.icon)}</span><div><b>${esc(clean(x.title))}</b><span>${esc(clean(x.desc))}</span></div></div>`).join('');
+    const items = arr(Se.items).slice(0, 4).map(x => `<div class="li"><span class="ic">${icon(x.icon)}</span><div><b>${esc(clean(x.title))}</b><span>${esc(clean(x.desc))}</span></div></div>`).join('');
     out.push(slideFrame(head(Se.tag || 'Selection', Se.line1, Se.line2) + `<div class="side">${cropImg(I, I.sideBox, 560, 1080)}</div><div class="sideline"></div><div class="list">${items}</div>`, 'sd'));
   }
   // 5 contact
@@ -361,7 +362,7 @@ function pageShell(kindLabel, segment) {
   return p;
 }
 function heroHtml(c, I) {
-  const leg = (c.legend || []).filter(x => x && (x.title || x.detail));
+  const leg = arr(c.legend).filter(x => x && (x.title || x.detail));
   const pins = [], items = [];
   leg.forEach((x, n) => {
     const s = I.spots && I.spots[x.spot];
@@ -377,13 +378,13 @@ function blockHtml(b) {
   if (!b || !b.type) return '';
   switch (b.type) {
     case 'p': return `<p>${rich(b.text)}</p>`;
-    case 'bullets': return '<ul>' + (b.items || []).map(t => `<li>${rich(t)}</li>`).join('') + '</ul>';
-    case 'checklist': return '<ul class="check">' + (b.items || []).map(t => `<li>${esc(clean(t))}</li>`).join('') + '</ul>';
-    case 'table': return '<table><tr>' + (b.head || []).map(h => `<th>${esc(clean(h))}</th>`).join('') + '</tr>' + (b.rows || []).map(r => '<tr>' + r.map(c => `<td>${esc(clean(c))}</td>`).join('') + '</tr>').join('') + '</table>';
+    case 'bullets': return '<ul>' + arr(b.items).map(t => `<li>${rich(t)}</li>`).join('') + '</ul>';
+    case 'checklist': return '<ul class="check">' + arr(b.items).map(t => `<li>${esc(clean(t))}</li>`).join('') + '</ul>';
+    case 'table': return '<table><tr>' + arr(b.head).map(h => `<th>${esc(clean(h))}</th>`).join('') + '</tr>' + arr(b.rows).map(r => '<tr>' + arr(r).map(c => `<td>${esc(clean(c))}</td>`).join('') + '</tr>').join('') + '</table>';
     case 'note': return `<div class="note"><b>${esc(clean(b.title).replace(/\.$/, ''))}.</b> ${esc(clean(b.text))}</div>`;
-    case 'cards': return '<div class="two">' + (b.items || []).slice(0, 2).map(x => `<div class="card"><h3><small>${esc(clean(x.kicker))}</small>${esc(clean(x.title))}</h3><p>${esc(clean(x.text))}</p></div>`).join('') + '</div>';
+    case 'cards': return '<div class="two">' + arr(b.items).slice(0, 2).map(x => `<div class="card"><h3><small>${esc(clean(x.kicker))}</small>${esc(clean(x.title))}</h3><p>${esc(clean(x.text))}</p></div>`).join('') + '</div>';
     case 'equation': return `<div class="eq">${esc(clean(b.text))}</div>`;
-    case 'questions': { const it = (b.items || []).slice(0, 4); return glanceHtml(it.map((x, i) => ({ title: (i + 1) + '. ' + clean(x.title), text: x.text })), it.length); }
+    case 'questions': { const it = arr(b.items).slice(0, 4); return glanceHtml(it.map((x, i) => ({ title: (i + 1) + '. ' + clean(x.title), text: x.text })), it.length); }
   }
   return '';
 }
@@ -396,13 +397,13 @@ function buildNote(c, I, host, kindLabel, tight) {
   const add = () => { const p = pageShell(kindLabel, c.segment); if (tight && pages.length) p.classList.add('tight'); host.appendChild(p); pages.push(p); return p.querySelector('.body'); };
   // cover
   let body = add();
-  body.innerHTML = `<span class="tag">${esc(clean(c.tag))}</span><h1>${esc(clean(c.line1))}<br><em>${esc(clean(c.line2))}</em></h1><p class="stand">${esc(clean(c.stand))}</p>` + heroHtml(c, I) + glanceHtml((c.glance || []).slice(0, 3));
+  body.innerHTML = `<span class="tag">${esc(clean(c.tag))}</span><h1>${esc(clean(c.line1))}<br><em>${esc(clean(c.line2))}</em></h1><p class="stand">${esc(clean(c.stand))}</p>` + heroHtml(c, I) + glanceHtml(arr(c.glance).slice(0, 3));
   if (over(body)) { const lg = body.querySelector('.legend'); if (lg) lg.style.gridTemplateColumns = '1fr 1fr'; }
   if (over(body)) { const gl = body.querySelector('.glance'); gl && body.removeChild(gl); body = add(); if (gl) body.appendChild(gl); }
   // sections flow
   body = add();
-  (c.sections || []).forEach((s, i) => {
-    const nodes = frag(`<h2><span class="n">${i + 1}</span>${esc(clean(s.heading))}</h2>` + (s.blocks || []).map(blockHtml).join(''));
+  arr(c.sections).forEach((s, i) => {
+    const nodes = frag(`<h2><span class="n">${i + 1}</span>${esc(clean(s.heading))}</h2>` + arr(s.blocks).map(blockHtml).join(''));
     nodes.forEach((n, k) => {
       body.appendChild(n);
       if (!over(body)) return;
@@ -476,7 +477,7 @@ function renderCheck() {
   const raw = norm(S.raw[S.from || S.tab]);
   const ns = nums(copyStrings(c).join(' ')).filter(n => !/^0?\.\d+$/.test(n));
   const ok = ns.filter(n => hasNum(raw, n)), bad = ns.filter(n => !hasNum(raw, n));
-  const cl = (c.claims || []).map(x => ({ ...x, ok: !!x.source && raw.includes(norm(x.source)) })), cok = cl.filter(x => x.ok).length;
+  const cl = arr(c.claims).map(x => ({ ...x, ok: !!x.source && raw.includes(norm(x.source)) })), cok = cl.filter(x => x.ok).length;
   const b1 = el('div', 'box'); b1.append(el('h3', '', 'Number check')); const sc = el('div', 'score');
   const mk = (k, n, l) => { const d = el('div', k); d.append(el('b', '', String(n)), document.createTextNode(l)); return d; };
   sc.append(mk('g', ok.length, 'numbers found in the raw text'), mk(bad.length ? 'r' : 'g', bad.length, 'not found')); b1.append(sc);
@@ -506,11 +507,11 @@ function render() {
   $('instL').hidden = S.tab === 'own'; fillPic();
   $('secB').hidden = !S.briefs; $('secC').hidden = !S.copy;
   const B = $('briefs'); B.replaceChildren();
-  (S.briefs || []).forEach((b, i) => {
+  arr(S.briefs).forEach((b, i) => {
     const c = el('button', 'bf' + (i === S.pick ? ' on' : '')); const h = el('div', 'hd2'); h.append(el('span', 'fm', b.format));
     const sc = el('span', 'sc', String(b.score)); sc.append(el('small', '', ' /10')); h.append(sc);
     c.append(h, el('h3', '', b.title), el('div', 'who', b.audience + ' · ' + b.stage), el('p', '', b.angle));
-    const u = el('ul'); (b.facts || []).slice(0, 4).forEach(f => u.append(el('li', '', f))); c.append(u);
+    const u = el('ul'); arr(b.facts).slice(0, 4).forEach(f => u.append(el('li', '', f))); c.append(u);
     c.onclick = () => { S.pick = i; render(); }; B.append(c);
   });
   $('bCopy').disabled = S.pick < 0;
@@ -524,7 +525,7 @@ const RULES = "You are the content engine for Tempsens Instruments, a maker of t
 const CLAIMS_SPEC = '"claims": 5 to 10 objects {"text": the claim as it appears in your copy, "source": 3 to 12 words copied EXACTLY, character for character, from the RAW TEXT that prove it}, "held_back": 0 to 6 objects {"item": a value from the RAW TEXT you chose not to use, "reason": one short sentence}';
 function spotList(I) { return Object.entries(I.spots || {}).map(([k, v]) => `${k} = ${v.desc}`).join('; '); }
 function carouselPrompt(b, raw, I) {
-  const cs = (I.carouselSpots || []);
+  const cs = arr(I.carouselSpots);
   const lab = cs.length ? `"labels": {${cs.map(k => `"${k}": label`).join(', ')}} (one label of at most 6 words per picture point: ${cs.map(k => k + ' = ' + I.spots[k].desc).join('; ')})` : '"labels": {"1": label, "2": label, "3": label, "4": label} (4 short labels of at most 6 words)';
   return `${RULES}\n\nTASK: Write the final copy for this brief.\nBRIEF: ${JSON.stringify(b)}\nThe copy fills a fixed 5-slide LinkedIn carousel design. Every headline is split into line1 (black) and line2 (orange). Hard limits: line1 at most 22 characters, line2 at most 30 characters, sub at most 110 characters, chip labels at most 30 characters, card titles at most 40, card values at most 26 (a short number range or rating), card desc at most 60, selection titles at most 18, selection desc at most 70, contact line1 at most 24, contact line2 at most 30, contact sub at most 70.
 Icons must be one of: ${ICONS.join(', ')}.
@@ -559,12 +560,21 @@ ${CLAIMS_SPEC}}
 
 RAW TEXT:\n${raw}`;
 }
-async function ask(prompt) {
-  try { return await sample.json(prompt, { modelTier: 'default', cache: false }); }
-  catch (e) {
-    if (e && (e.code === 'not_granted' || e.code === 'rate_limited')) throw e;
-    const r = await sample(prompt, { modelTier: 'default', cache: false }); const m = r.text.match(/[\[{][\s\S]*[\]}]/); return JSON.parse(m ? m[0] : r.text);
+async function ask(prompt, statusId, statusText, valid) {
+  let last;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      if (attempt && statusId) st(statusId, statusText + ' (taking a little longer, still working…)', 0, 1);
+      const r = await sample.json(prompt);
+      if (valid && !valid(r)) { const x = new Error('shape'); x.code = 'shape'; throw x; }
+      return r;
+    } catch (e) {
+      last = e;
+      if (e && (e.code === 'not_granted' || e.code === 'config')) throw e;
+      await new Promise(r => setTimeout(r, e && e.code === 'rate_limited' ? 8000 : 1500));
+    }
   }
+  throw last;
 }
 function fail(id, e) { if (e && e.msg && e.code !== 'rate_limited') return st(id, e.msg, true); st(id, e && e.code === 'rate_limited' ? 'The AI is busy. Wait a minute and try again.' : e && e.code === 'not_granted' ? 'AI access was not allowed for this page.' : 'That did not work. Try again.', true); }
 const savedFor = () => S.saved && D.SAVED[S.from];
@@ -590,9 +600,9 @@ $('bBrief').onclick = async () => {
   }
   $('bBrief').disabled = true; st('s1', 'Reading the raw text and planning briefs…', 0, 1);
   try {
-    const r = await ask(RULES + '\n\nTASK: Plan exactly 3 content briefs from the RAW TEXT, one for each format: Application note, LinkedIn carousel, Product guide. Use these exact format names. Score each from 1 to 10 for how well the RAW TEXT supports it and how useful it is to the audience.\nReturn ONLY a JSON array of 3 objects with keys: format, title, audience, stage (Awareness, Consideration or Decision), angle (one sentence), facts (array of 2 to 4 short phrases copied exactly from the RAW TEXT), score (integer). Sort by score, highest first.\n\nRAW TEXT:\n' + raw);
-    const a = Array.isArray(r) ? r : (r.briefs || []); if (!a.length) throw 0;
-    S.briefs = a.slice(0, 3).map(b => ({ format: FORMATS.find(f => fmtKind(f) === fmtKind(String(b.format || ''))) || 'Application note', title: clean(b.title), audience: clean(b.audience), stage: clean(b.stage), angle: clean(b.angle), facts: (b.facts || []).map(clean), score: Math.max(1, Math.min(10, parseInt(b.score) || 0)) }));
+    const r = await ask(RULES + '\n\nTASK: Plan exactly 3 content briefs from the RAW TEXT, one for each format: Application note, LinkedIn carousel, Product guide. Use these exact format names. Score each from 1 to 10 for how well the RAW TEXT supports it and how useful it is to the audience.\nReturn ONLY a JSON array of 3 objects with keys: format, title, audience, stage (Awareness, Consideration or Decision), angle (one sentence), facts (array of 2 to 4 short phrases copied exactly from the RAW TEXT), score (integer). Sort by score, highest first.\n\nRAW TEXT:\n' + raw, 's1', 'Reading the raw text and planning briefs…', r => (Array.isArray(r) ? r : arr(r && r.briefs)).length > 0);
+    const a = Array.isArray(r) ? r : arr(r.briefs); if (!a.length) throw 0;
+    S.briefs = a.slice(0, 3).map(b => ({ format: FORMATS.find(f => fmtKind(f) === fmtKind(String(b.format || ''))) || 'Application note', title: clean(b.title), audience: clean(b.audience), stage: clean(b.stage), angle: clean(b.angle), facts: arr(b.facts).map(clean), score: Math.max(1, Math.min(10, parseInt(b.score) || 0)) }));
     st('s1', 'Done.'); render(); $('secB').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { fail('s1', e); }
   $('bBrief').disabled = false;
@@ -605,13 +615,13 @@ async function write() {
   $('bCopy').disabled = true; $('bAgain').disabled = true; st('s2', 'Writing and designing the ' + b.format.toLowerCase() + '. This takes about a minute…', 0, 1); st('s3', '');
   try {
     const I = img();
-    const r = await ask(kind === 'carousel' ? carouselPrompt(b, raw, I) : notePrompt(b, raw, I, kind === 'guide'));
+    const r = await ask(kind === 'carousel' ? carouselPrompt(b, raw, I) : notePrompt(b, raw, I, kind === 'guide'), 's2', 'Writing and designing the ' + b.format.toLowerCase(), r => r && typeof r === 'object' && (kind === 'carousel' ? !!(r.problem && r.solution) : arr(r.sections).length > 0));
     if (!r || typeof r !== 'object') throw 0;
     r.kind = kind;
     if (kind === 'carousel' && !(r.problem && r.solution)) throw 0;
     if (kind !== 'carousel' && !(r.sections && r.sections.length)) throw 0;
-    r.claims = (r.claims || []).map(c => ({ text: clean(c.text), source: String(c.source || '') }));
-    r.held_back = (r.held_back || []).map(h => ({ item: clean(h.item), reason: clean(h.reason) }));
+    r.claims = arr(r.claims).map(c => ({ text: clean(c.text), source: String(c.source || '') }));
+    r.held_back = arr(r.held_back).map(h => ({ item: clean(h.item), reason: clean(h.reason) }));
     S.copy = r; st('s2', 'Done.'); render(); $('secC').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { fail('s2', e); }
   $('bCopy').disabled = false; $('bAgain').disabled = false;
@@ -623,11 +633,11 @@ function plainText(c) {
   if (c.kind === 'carousel') {
     const s = [c.problem, c.points, c.solution, c.selection, c.contact].filter(Boolean);
     return s.map((x, i) => [`Slide ${i + 1}${x.tag ? ' | ' + x.tag : ''}`, [x.line1, x.line2].filter(Boolean).join(' '), x.sub,
-      ...(x.chips || []).map(y => '- ' + y.label), ...Object.values(x.labels || {}).map(y => '- ' + y),
-      ...(x.cards || []).map(y => `- ${y.title}: ${y.value}. ${y.desc}`), x.footnote, ...(x.items || []).map(y => `- ${y.title}: ${y.desc}`)].filter(Boolean).join('\n')).join('\n\n');
+      ...arr(x.chips).map(y => '- ' + y.label), ...Object.values(x.labels || {}).map(y => '- ' + y),
+      ...arr(x.cards).map(y => `- ${y.title}: ${y.value}. ${y.desc}`), x.footnote, ...arr(x.items).map(y => `- ${y.title}: ${y.desc}`)].filter(Boolean).join('\n')).join('\n\n');
   }
   const bt = b => b.type === 'table' ? [b.head.join(' | '), ...b.rows.map(r => r.join(' | '))].join('\n') : b.type === 'cards' || b.type === 'questions' ? b.items.map(x => `${x.kicker ? x.kicker + ': ' : ''}${x.title}. ${x.text}`).join('\n') : b.items ? b.items.map(x => '- ' + x).join('\n') : (b.title ? b.title + '. ' : '') + (b.text || '');
-  return [[c.line1, c.line2].join(' '), c.stand, ...(c.glance || []).map(g => `${g.title}: ${g.text}`), ...(c.sections || []).map((s, i) => `${i + 1}. ${s.heading}\n` + (s.blocks || []).map(bt).join('\n')), c.cta ? `${c.cta.lead} ${c.cta.em}\n${c.cta.text}` : ''].filter(Boolean).join('\n\n');
+  return [[c.line1, c.line2].join(' '), c.stand, ...arr(c.glance).map(g => `${g.title}: ${g.text}`), ...arr(c.sections).map((s, i) => `${i + 1}. ${s.heading}\n` + arr(s.blocks).map(bt).join('\n')), c.cta ? `${c.cta.lead} ${c.cta.em}\n${c.cta.text}` : ''].filter(Boolean).join('\n\n');
 }
 $('bCopyTxt').onclick = async () => { try { await navigator.clipboard.writeText(plainText(S.copy)); st('s3', 'Copied.'); } catch (e) { st('s3', 'Copy was blocked here.', true); } };
 
@@ -672,9 +682,9 @@ sample = async (p) => {
   let r, j = {};
   try { r = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: p }) }); j = await r.json(); }
   catch (e) { const x = new Error('network'); x.code = 'error'; throw x; }
-  if (!r.ok) { const x = new Error(j.error || 'failed'); x.code = r.status === 429 ? 'rate_limited' : 'error'; x.msg = j.error; throw x; }
-  return { text: String(j.text || '') };
+  if (!r.ok) { const x = new Error(j.error || 'failed'); x.code = r.status === 429 ? 'rate_limited' : (r.status === 402 || r.status === 500) ? 'config' : 'error'; x.msg = j.error; throw x; }
+  return { text: String(j.text || ''), json: j.json };
 };
-sample.json = async (p) => { const t = (await sample(p)).text; const m = t.match(/[\[{][\s\S]*[\]}]/); return JSON.parse(m ? m[0] : t); };
+sample.json = async (p) => { const o = await sample(p); if (o.json != null) return o.json; const t = o.text; const m = t.match(/[\[{][\s\S]*[\]}]/); return JSON.parse(m ? m[0] : t); };
 </script>
 </body></html>
