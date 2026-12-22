@@ -81,8 +81,11 @@ module.exports = async (req, res) => {
 
     if (r.ok) {
       const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+      const u = j.usage || {};
+      // Token use per AI call, for cost tracking (no prompt text, no key).
+      console.log(JSON.stringify({ usage: true, model: j.model || models[m], task: prompt.includes(TASKS[0]) ? 'briefs' : prompt.includes('5-slide LinkedIn') ? 'carousel' : prompt.includes("product guide design") ? 'guide' : 'note', try: tries, input: u.input_tokens || 0, output: u.output_tokens || 0, stop: j.stop_reason }));
       if (j.stop_reason === 'max_tokens') { console.error('answer cut off at max_tokens, retrying'); continue; }
-      try { return res.status(200).json({ text, json: parseJson(text) }); }
+      try { return res.status(200).json({ text, json: parseJson(text), usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, model: j.model || models[m], tries } }); }
       catch (e) { console.error('answer was not valid JSON, retrying'); continue; }
     }
 
