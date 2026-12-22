@@ -2,10 +2,6 @@
  "functions": {
   "api/generate.js": {
    "maxDuration": 300
-  },
-  "api/bench.js": {
-   "maxDuration": 300,
-   "includeFiles": "bench/**"
   }
  },
  "headers": [
